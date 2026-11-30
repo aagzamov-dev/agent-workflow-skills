@@ -33,7 +33,8 @@ SKILL_DIRECTIVES = {
         'conventions; do not redesign unrelated working screens.'
     ),
     'explain-clearly': (
-        'Whenever you explain something, read `{path}` and apply it. Use simple words and helpful diagrams '
+        'Whenever you explain something, read `{path}` and apply it. Also apply it during bug investigations '
+        'and when writing implementation reports, even without an explanation request. Use simple words and helpful diagrams '
         'or before/after examples directly in chat. Use diagram mode when requested at any task size, and '
         'proactively show a simple flow diagram for large tasks.'
     ),
