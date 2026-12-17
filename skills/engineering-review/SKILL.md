@@ -1,6 +1,6 @@
 ---
 name: engineering-review
-description: Review software changes and investigate difficult bugs using concrete evidence, risk-based depth, and practical design judgment. Assess correctness, security, lifecycle, compatibility, user experience, realistic scaling, and unnecessary complexity. Use for requested reviews (including plain "review"), difficult investigations, and final review of substantial implementation; review alone does not authorize edits.
+description: Review software changes and investigate difficult bugs using concrete evidence, risk-based depth, and practical design judgment. Assess correctness, security, lifecycle, compatibility, user experience, performance, realistic scaling, and unnecessary complexity. Use for requested reviews (including plain "review"), difficult investigations, and final review of substantial implementation; review alone does not authorize edits.
 ---
 
 # Engineering Review
@@ -35,7 +35,7 @@ Apply the relevant checks:
 - Evaluate code quality and readability: clear names, visible control flow and side effects, cohesive responsibilities, duplication, coupling, and unnecessary layers.
 - Evaluate responsibility boundaries, data ownership, coupling, and the cost of likely changes. Preserve working architecture, shared services, components, icons, tokens, and existing paths where they fit. Name good decisions worth keeping with evidence.
 - Ask whether each new abstraction, dependency, service, configuration option, cache, or retry earns its implementation and operational cost through a concrete requirement or demonstrated benefit. Prefer removing needless layers over proposing a rewrite. Simplicity still includes necessary security, recovery, failure handling, and acceptance criteria.
-- Assess realistic workload and resource bounds where relevant: query patterns, pagination, repeated network work, decode sizes, eager objects, repeated settings writes, blocking work, queue growth, concurrency, and resource ownership. Consider whether per-item timers, players, or subscriptions create avoidable work compared with an existing shared service.
+- Check performance in every review. Compare the changed path with the previous behavior at realistic workloads. Consider CPU, memory, algorithmic cost, redundant rendering, resource cleanup, query patterns, pagination, repeated network work, decode sizes, eager objects, repeated settings writes, blocking work, queue growth, concurrency, and resource ownership. Consider whether per-item timers, players, or subscriptions create avoidable work compared with an existing shared service.
 - Separate demonstrated bottlenecks, plausible risks requiring measurement, and hypothetical future limits. Do not invent traffic targets or recommend distributed infrastructure merely because growth is possible. For example, a proposed cache needs a concrete benefit weighed against invalidation, consistency, and operational costs; unmeasured latency alone does not prove a cache is needed.
 - Think long term through plausible tasks: diagnosing a failure, changing a business rule, evolving stored data or interfaces, and replacing a dependency. Preserve inexpensive boundaries that help these tasks. Defer speculative extension points; state a concrete trigger for revisiting a deferred decision when useful.
 - Explain recommendations through practical consequences. "Violates SOLID" or "will not scale" is insufficient without a realistic failure or maintenance cost. Architectural preferences and optional improvements are not blockers by themselves.
@@ -52,7 +52,7 @@ For a reported bug, follow the input or event to the first incorrect decision or
 
 ## 5. Report actionable conclusions
 
-- Put blockers and serious findings first, then state readiness within the reviewed scope: ready, not ready, or insufficient evidence. If none are demonstrated, say so without claiming the project is bug-free. Order findings by realistic impact and likelihood. Separate confirmed defects, suspected risks, missing requirements/evidence, and optional improvements; do not invent findings to fill categories.
+- Start with `Review - X/10`, then a compact scorecard and findings with blockers first. Aim for 250 words or fewer by default. Expand when needed to explain serious issues or when requested. If none are demonstrated, say so without claiming the project is bug-free. Order findings by realistic impact and likelihood. Separate confirmed defects, suspected risks, missing requirements/evidence, and optional improvements; do not invent findings to fill categories.
 - For each defect, give severity, file/line evidence, trigger, failure mechanism, user impact, and the smallest sufficient correction. Explain a correction's material tradeoff. Reserve blockers for concrete consequences; label unmeasured performance concerns as risks.
 - Briefly state what was checked, what remains unverified, and the specific next check needed. Do not hide gaps behind unrelated passing tests or imply target-platform success from source inspection. For implementation follow-up, distinguish implemented behavior or a candidate fix from reproduced and verified behavior.
 - Recommend what to keep, fix, remove, or simplify where useful. Leave unrelated findings unchanged unless fixing them is authorized.
@@ -60,13 +60,14 @@ For a reported bug, follow the input or event to the first incorrect decision or
 
 ### Required scorecard
 
-Every review reports exactly one integer from 1 to 10 in each of these four categories, with a brief evidence-based reason and any material limitation next to each score:
+Every review reports exactly one integer from 1 to 10 in each of these five categories, with a brief evidence-based reason and any material limitation next to each score:
 
 | Category | Evidence to assess |
 | --- | --- |
 | Bugs/correctness | Intended behavior, realistic failure triggers, guards, security, state/lifecycle, and compatibility where affected. |
 | Code quality/readability | Names, control flow, cohesion, duplication, coupling, and complexity justified by the requirement. |
 | Ownership and OOP | The existing class/module/function owning each rule and its data, encapsulation, invariants across all relevant write paths, and useful boundaries without OOP ceremony. |
+| Performance | Work per action, scaling, responsiveness and resource use. Cite measurements or source evidence and label unmeasured risks. For changes outside runtime paths, explain why work is unchanged. |
 | Tests/verification | Relevant behavior and regression coverage, failure/policy cases, actual check results, and remaining gaps. Include affected API/caller contracts, errors, side effects, and compatibility when relevant. |
 
 Use the same anchored scale for every category; choose an integer within a band based on the demonstrated evidence:
@@ -79,6 +80,8 @@ Use the same anchored scale for every category; choose an integer within a band 
 | 7–8 | Strong evidence for the reviewed scope; bounded issues or verification limits remain. |
 | 9–10 | Thorough evidence for the relevant behavior, boundaries, and failure cases; no material unresolved issue within that category and scope. A 10 requires especially comprehensive evidence, not perfection outside the scope. |
 
-Do not omit a category, use N/A, give a range, average the scores, or add an overall numeric score. Limited evidence still requires four integers: score the assurance actually demonstrated, explicitly flag what could not be assessed, and identify the next check. A low evidence-based score does not establish a defect. Passing unrelated tests, attractive code, or high scores in other categories cannot override a blocker or material uncertainty. Scores describe this snapshot and scope, not certification of the whole project.
+Use the mean of the five scores rounded to the nearest integer for the overall 1–10 score. Do not omit a category, use N/A, or give a range. Limited evidence still requires five category scores: score the assurance actually demonstrated, explicitly flag what could not be assessed, and identify the next check. A low evidence-based score does not establish a defect. Passing unrelated tests, attractive code, or high scores in other categories cannot override a blocker or material uncertainty. Scores describe this snapshot and scope, not certification of the whole project.
+
+Always give a **Recommendation** in one or two sentences immediately before the verdict. Prioritize the most useful fix or next check. For a clean review, say what to keep and whether any changes are needed. Avoid duplicating the findings.
 
 End the review with `Can I commit? Yes`, `Can I commit? No`, or `Can I commit? Not yet confirmed`, followed by a short reason. Use Yes only when the intended commit snapshot has sufficient evidence and no unresolved blocker; No for a demonstrated blocker; Not yet confirmed when missing evidence prevents a decision. If staged and unstaged work differ, give their readiness separately in this last verdict (for example, `Can I commit? No for staged changes; Not yet confirmed for unstaged changes — ...`). Never let an unstaged correction certify a broken staged commit. This is a readiness assessment, not permission to run Git commands.

@@ -9,7 +9,7 @@ Use the shared skills in Codex and Claude Code. Optional agent profiles assign i
 | Skill | Purpose | Example request |
 | --- | --- | --- |
 | [change-impact](skills/change-impact/SKILL.md) | Explain user-visible consequences before implementation and obtain agreement for workflow changes or compatibility breaks | "Use change-impact before adding offline installation." |
-| [engineering-review](skills/engineering-review/SKILL.md) | Review correctness, readability, ownership/OOP, and verification using concrete evidence | "Use engineering-review on this feature and its callers." |
+| [engineering-review](skills/engineering-review/SKILL.md) | Review correctness, readability, ownership/OOP, performance, and verification using concrete evidence | "Use engineering-review on this feature and its callers." |
 | [prompt-craft](skills/prompt-craft/SKILL.md) | Turn a rough request into a concise, usable prompt for a named AI tool | "Use prompt-craft to improve this Claude Code prompt." |
 | [model-router](skills/model-router/SKILL.md) | Keep Sol/Sonnet as parent, delegate bounded work economically, and use stronger review for large or risky work | "Use model-router to implement this feature within my existing workflow." |
 | [unslop](skills/unslop/SKILL.md) | Build new screens, implement supplied designs, and polish UI using the current project's conventions | "Build this settings screen to fit the existing app." |
@@ -23,7 +23,9 @@ Skills include their supporting references where needed. These are portable publ
 
 Change Impact establishes whether implementation is authorized, clarifies consequential requirements, and explains a simple approach and meaningful downsides before work. Engineering Review independently assesses the result with depth matched to risk, concrete evidence, and practical design, scaling, and maintenance judgment. Both distinguish routine choices from decisions that need the user's answer, and discourage speculative complexity. These instructions guide model behavior; stronger results are not guaranteed, and existing chats need to reload changed instructions. Installation and update commands remain unchanged.
 
-Engineering Review applies to plain "review" requests as well as named invocations. It puts blockers first and always gives four integer scores from 1 to 10: bugs/correctness, code quality/readability, ownership and OOP, and tests/verification. Each score uses the shared skill's anchored rubric and cites evidence and limits; missing evidence still gets a score for demonstrated assurance, without certifying unknown behavior. Ownership means the existing class, module, or function and all relevant write paths; it does not require adding classes. Verification includes API effects when relevant. The final `Can I commit?` verdict is Yes, No, or Not yet confirmed, distinguishing staged and unstaged readiness where needed. Scores cannot override blockers or material uncertainty and do not authorize a commit.
+Every review, including plain "review", opens with an overall score out of 10. It is the rounded mean of five integer scores for correctness, readability, ownership and OOP, performance, and verification. Each score includes brief evidence and relevant limits. The reviewer distinguishes measured performance from plausible risks and scores only the assurance supported by the evidence.
+
+Reviews aim for 250 words or fewer. Findings list blockers first. Even clean reviews include a one- or two-sentence recommendation before the final `Can I commit?` verdict (Yes, No, or Not yet confirmed). Staged and unstaged readiness can differ. Scores cannot override blockers or missing evidence. A verdict never authorizes a commit.
 
 The shared skill is authoritative; reviewer profiles reference it without copying the rubric. The managed global review directive activates selected Engineering Review even with `--without-profiles`. Run the existing install preview and install commands after pulling to refresh copied profiles and managed blocks. Saved selections stay intact; if Engineering Review was skipped, add it explicitly with `install --add-skill engineering-review` (preview with `--check` first). Reload instructions or start a new session; live client activation remains unverified by installation.
 
@@ -94,7 +96,7 @@ python scripts/workflow.py install --add-skill explain-clearly
 
 If either canonical skill destination already contains a different `unslop`, compare it first, then add `--replace-skill unslop` to back it up and replace it. A separate legacy copy under `~/.codex/skills/unslop` is outside this installer's ownership: move it to a backup outside skill discovery before installing, preserving any customizations. Do not delete a directory link's target. Restart both clients after installation and check discovery; the installer does not test live client activation.
 
-Install and refresh manage a short marked block in `~/.codex/AGENTS.md` or the nonempty `~/.codex/AGENTS.override.md` if it takes precedence, and in `~/.claude/CLAUDE.md` for Claude Code. The block activates selected Engineering Review for every review request, the selected coding skills described above, model routing for each request, change-impact guidance before meaningful implementation, and Unslop for UI work. When Explain Clearly is selected, the block calls for plain-language explanations, a flow diagram for large tasks, and diagram mode on request at any size. Skipping a skill omits its directive.
+Install and refresh manage a short marked block in `~/.codex/AGENTS.md` or the nonempty `~/.codex/AGENTS.override.md` if it takes precedence, and in `~/.claude/CLAUDE.md` for Claude Code. The block activates selected Engineering Review for every review request, the selected coding skills described above, conditional model routing, change-impact guidance before meaningful implementation, and Unslop for UI work. When Explain Clearly is selected, the block calls for plain-language explanations, a flow diagram for large tasks, and diagram mode on request at any size. Skipping a skill omits its directive.
 
 Existing instruction files are backed up before their first managed edit. Keep personal additions outside the markers. An unrecognized block, a modified managed block, or a missing block in a still-active managed file stops preflight until you reconcile it. An existing installation record continues to work with the same options. Run `python scripts/workflow.py install` after pulling this revision to refresh older blocks, or use the existing update command.
 
@@ -145,6 +147,10 @@ For a one-time copy instead of links, this Bash snippet copies one selected skil
 Copied skills need manual refresh after each pull. They are outside the linked installer's ownership until you explicitly back them up and replace them with links. If a copy fails partway, inspect both destinations before retrying.
 
 ## Suggested routing
+
+Simple questions, routine advice and trivial low-risk edits skip the Router. Load it for nontrivial code changes, large or high-risk tasks, explicit reviews or requested delegation. Reassess when the scope grows.
+
+Every managed instruction block requests progress for multi-step work, even without the Router. Start at 0%, report estimated progress at meaningful milestones and reserve 100% for the final answer after required checks. Quick answers and single-step tasks skip percentages. These are instructions to the agent, so the timing of updates can vary.
 
 Select **Sol as the usual Codex parent** and **Sonnet as the usual Claude Code parent**. The parent understands the task, chooses whether delegation helps, integrates changes, and checks the result. Installation does not change the selected parent or client settings; the router cannot replace a running parent model. Explicit user model, effort, budget, and review choices take precedence.
 

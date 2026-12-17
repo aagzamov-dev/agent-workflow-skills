@@ -309,7 +309,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse((self.home / '.agents/skills').exists())
         entrypoint.write_bytes(b'Private text\n')
         self.command('install')
-        edited = entrypoint.read_bytes().replace(b'For every request', b'Only on weekends')
+        edited = entrypoint.read_bytes().replace(b'For nontrivial code changes', b'Only on weekends')
         entrypoint.write_bytes(edited)
         self.assertIn('managed markers', self.command('install', ok=False).stderr)
         self.assertEqual(entrypoint.read_bytes(), edited)
@@ -380,6 +380,17 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(f'{skill_root}/code-simplification/SKILL.md', content)
             self.assertEqual(content.count('/SKILL.md'), 1)
 
+    def test_conditional_router_and_independent_progress(self):
+        self.command('install')
+        for relative in ENTRYPOINTS:
+            content = (self.home / relative).read_text()
+            router, = [line for line in content.splitlines() if '/model-router/' in line]
+            self.assertIn('nontrivial code changes', router)
+            self.assertIn('explicit reviews', router)
+            self.assertIn('simple questions', router)
+            self.assertNotIn('For every request', router)
+            self.assertIn('100%', content)
+
     def test_review_only_activates_without_profiles_and_refreshes_old_blocks(self):
         self.install_only_skill('engineering-review')
         state_file = self.home / '.agent-workflow-skills/install.json'
@@ -389,6 +400,11 @@ class WorkflowTests(unittest.TestCase):
             path = self.home / relative
             content = path.read_text()
             self.assertIn('including plain "review"', content)
+            self.assertIn('five-category', content)
+            self.assertIn('short recommendation', content)
+            self.assertIn('0%', content)
+            self.assertIn('100%', content)
+            self.assertNotIn('/model-router/', content)
             self.assertIn(f'{skill_root}/engineering-review/SKILL.md', content)
             self.assertFalse((self.home / relative.split('/')[0] / 'agents').exists())
             # Simulate the preceding installer, which selected this skill but
@@ -672,7 +688,7 @@ class WorkflowTests(unittest.TestCase):
         profile = self.repo / 'codex/agents/workflow-reviewer.toml'
         profile.write_text(profile.read_text().replace('"medium"', '"high"'))
         installer = self.repo / 'scripts/workflow.py'
-        installer.write_bytes(installer.read_bytes().replace(b'For every request, read', b'On each request, read'))
+        installer.write_bytes(installer.read_bytes().replace(b'For nontrivial code changes', b'On each request, read'))
         self.git(self.repo, 'add', '.')
         self.git(self.repo, 'commit', '-m', 'Update fixture')
         self.git(self.repo, 'push')

@@ -21,11 +21,16 @@ BLOCK_END = b'<!-- agent-workflow-skills:end -->'
 BLOCK_MARKER = b'<!-- agent-workflow-skills:'
 PROFILE_NAMES = ('workflow-planner', 'workflow-reviewer', 'workflow-worker', 'workflow-light-worker')
 SKILL_DIRECTIVES = {
-    'model-router': 'For every request, read `{path}` and apply its routing policy.',
+    'model-router': (
+        'For nontrivial code changes, large or high-risk tasks, explicit reviews, or requested delegation, '
+        'read `{path}` and apply it. Skip it for simple questions, routine advice, and trivial low-risk edits. '
+        'Reassess if scope grows.'
+    ),
     'change-impact': 'Before meaningful implementation, read `{path}`.',
     'engineering-review': (
         'For every review request, including plain "review", read `{path}` and apply its review coverage, '
-        'four-category scorecard, and final commit-readiness verdict, even when agent profiles are disabled.'
+        'overall score, five-category scorecard including performance, short recommendation, and final '
+        'commit-readiness verdict, even when agent profiles are disabled.'
     ),
     'unslop': (
         'Before any UI design work, including new screens, design implementation, or visual polish within '
@@ -173,7 +178,12 @@ def add_managed_block(content, client, skills):
     newline = b'\r\n' if b'\r\n' in content else b'\n'
     separator = b'' if not content.removeprefix(b'\xef\xbb\xbf') or content.endswith(b'\n') else newline
     skill_root = '~/.agents/skills' if client == 'codex' else '~/.claude/skills'
-    lines = [BLOCK_START.decode('ascii'), '']
+    lines = [
+        BLOCK_START.decode('ascii'), '',
+        '- For multi-step tasks, start at 0%. At meaningful milestones give one short line with the estimated '
+        'percentage, what finished and what comes next. Never decrease it or invent progress. Use 100% only '
+        'in the final answer after required checks. Skip percentages for quick answers and single-step tasks.',
+    ]
     for skill, directive in SKILL_DIRECTIVES.items():
         if skill in skills:
             lines.append('- ' + directive.format(path=f'{skill_root}/{skill}/SKILL.md'))

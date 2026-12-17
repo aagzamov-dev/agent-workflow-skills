@@ -1,6 +1,6 @@
 ---
 name: model-router
-description: Choose direct work, lightweight workers, and stronger planning or review according to task complexity and risk, keeping Sol/Sonnet as the usual parent.
+description: Route nontrivial implementation, large or high-risk tasks, explicit reviews and requested delegation. Skip simple questions, routine advice and trivial low-risk edits.
 ---
 
 # Model Router
@@ -40,7 +40,5 @@ Parent planning is the default at every size. Use Astra/Opus planning only for a
 Routing does not authorize implementation. Apply applicable authorization rules before dispatch, including answering an active question or advice request first and waiting for explicit permission to start or resume proposed implementation when required. While that gate is pending, dispatch no mutations; pause running implementation workers at a safe boundary, collect their state, and resume only after explicit confirmation. Disclose completed or uninterruptible work without rolling it back automatically.
 
 Before meaningful implementation, briefly explain the change, workflow effects, existing-user effects, and tradeoffs. Obtain agreement for undisclosed workflow changes or compatibility breaks. Preserve host permissions, read-only modes, and testing boundaries. A reviewer stays read-only; missing required evidence prevents a readiness claim.
-
-For multi-step work, choose the progress interval at the start. Give one short update every 10% for normal tasks and every 5% for large, multi-stage tasks. Estimate the share of the requested work completed. Each update states the percentage, what finished, and what comes next. If one operation crosses several milestones, report the latest one once. Use the final answer for 100% after verification. Skip percentage updates for quick answers and single-step tasks.
 
 Verify host/model support before dispatch. If an explicitly required model is unavailable, disclose it and ask before substitution. If model selection was delegated to the parent, use a suitable available model and state the substitution. Do not silently downgrade a required strong review to self-review. Report the actual route briefly. This policy is not a hard usage cap or guaranteed saving. Existing sessions must reload it; installed profiles do not change the running parent model.
