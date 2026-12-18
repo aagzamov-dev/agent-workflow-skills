@@ -11,7 +11,7 @@ Use the shared skills in Codex and Claude Code. Optional agent profiles assign i
 | [change-impact](skills/change-impact/SKILL.md) | Explain user-visible consequences before implementation and obtain agreement for workflow changes or compatibility breaks | "Use change-impact before adding offline installation." |
 | [engineering-review](skills/engineering-review/SKILL.md) | Review correctness, readability, ownership/OOP, performance, and verification using concrete evidence | "Use engineering-review on this feature and its callers." |
 | [prompt-craft](skills/prompt-craft/SKILL.md) | Turn a rough request into a concise, usable prompt for a named AI tool | "Use prompt-craft to improve this Claude Code prompt." |
-| [model-router](skills/model-router/SKILL.md) | Keep Sol/Sonnet as parent, delegate bounded work economically, and use stronger review for large or risky work | "Use model-router to implement this feature within my existing workflow." |
+| [model-router](skills/model-router/SKILL.md) | Keep the selected parent, delegate bounded work economically, and use stronger review for large or risky work | "Use model-router to implement this feature within my existing workflow." |
 | [unslop](skills/unslop/SKILL.md) | Build new screens, implement supplied designs, and polish UI using the current project's conventions | "Build this settings screen to fit the existing app." |
 | [explain-clearly](skills/explain-clearly/SKILL.md) | Explain in simple words, with useful diagrams and before/after comparisons directly in chat | "Explain how this works; I do not understand the current explanation." |
 | [code-simplification](skills/code-simplification/SKILL.md) | Write readable code from the first draft and simplify existing code while preserving behavior | "Make the order handler easy to follow." |
@@ -152,31 +152,26 @@ Simple questions, routine advice and trivial low-risk edits skip the Router. Loa
 
 Every managed instruction block requests progress for multi-step work, even without the Router. Start at 0%, report estimated progress at meaningful milestones and reserve 100% for the final answer after required checks. Quick answers and single-step tasks skip percentages. These are instructions to the agent, so the timing of updates can vary.
 
-Select **Sol as the usual Codex parent** and **Sonnet as the usual Claude Code parent**. The parent understands the task, chooses whether delegation helps, integrates changes, and checks the result. Installation does not change the selected parent or client settings; the router cannot replace a running parent model. Explicit user model, effort, budget, and review choices take precedence.
+Keep the selected parent. Load the shared policy once per session while current and consult only the active client reference before deciding who implements. Explicit choices take priority.
 
-| Work | Codex | Claude Code | Final check |
-| --- | --- | --- | --- |
-| Questions, routine investigation/planning, tiny edits | Sol parent directly | Sonnet parent directly | Parent checks; no automatic agents |
-| Simple bounded work worth a handoff | Terra light worker | Haiku light worker | Parent reviews actual changes and checks |
-| Ordinary fix or feature | Sol directly; Sol worker only when useful | Sonnet directly; Sonnet worker only when useful | Parent reviews and verifies |
-| Large or high-risk change | Sol owns work | Sonnet owns work | One independent Astra/Opus review after implementation and checks |
-| Explicit review request, even plain "review" | Parent gathers evidence, then Astra reviews | Parent gathers evidence, then Opus reviews | Honor any explicitly chosen different reviewer or self-review |
-| Unresolved consequential architecture/migration decision | Astra planner only when needed | Opus planner only when needed | Implementation review still depends on size/risk |
+| Parent | Ordinary implementation | Independent review or exceptional planning |
+| --- | --- | --- |
+| Codex Astra | Sol worker | Astra |
+| Codex Sol | Sol parent | Astra |
+| Claude Opus | Sonnet worker | Opus |
+| Claude Sonnet | Sonnet parent | Opus |
+
+Questions and trivial edits stay local. A useful isolated light assignment can use Terra or Haiku. For worker effort choose low for mechanical changes, medium for regular logic and debugging, and high only for unusually difficult or sensitive work where supported. Reassess for every assignment. Report confirmed selections after delegation.
 
 Large means substantial interacting behavior, cross-module contracts, or changes too complex for a reliable focused parent check. Risk includes permissions, sensitive data, destructive operations, persistence/migrations, signing/updaters, compatibility, and difficult concurrency/recovery. A small sensitive change can need strong review; many mechanical edits do not automatically need it. Reclassify as the actual scope grows. Review routing does not depend on the parent's model or client mode, and never overrides read-only restrictions.
 
-Routine planning stays with the parent. Do not automatically invoke Astra, Opus, or Fable for tiny work or simple plans, and do not build a planner/worker/reviewer chain by default. Terra/Haiku handles clear bounded tasks only when delegation is worth its preparation and review overhead. Escalate to Sol/Sonnet on demonstrated complexity or failed checks beyond the worker's scope, rather than repeated blind attempts. Use one implementation owner per overlapping file set; parallel workers are not automatic.
+### Model freshness
 
-| Profile | Codex model | Claude Code alias |
-| --- | --- | --- |
-| `workflow-light-worker` | `gpt-6.1-terra`, low effort | `haiku` |
-| `workflow-worker` | `gpt-6.1-sol`, medium effort | `sonnet` |
-| `workflow-planner` | `gpt-6-astra`, low effort | `opus` |
-| `workflow-reviewer` | `gpt-6-astra`, medium effort | `opus` |
+[Codex routing](skills/model-router/references/codex.md) uses the host model list on first delegation and selects the latest stable numeric version of each family. The optional [cache helper](skills/model-router/scripts/models.py) accepts the host inventory and stores only selected IDs and their discovery time under `~/.agent-workflow-skills/cache/`. Reuse lasts at most 24 hours. A new release may take that long to appear. A latest-model request or unavailable model forces refresh. Without a stable nonsecret account and client scope, reuse stays in the session. The installer does no network discovery. Hosts limited to fixed profiles use the shipped TOML versions and effort defaults.
 
-Use normal speed and increase reasoning only when warranted. Verify model access and actual dispatch in each host; Claude aliases/overrides can affect resolution. Claude profiles do not invoke Codex models. Haiku is the lightweight Claude role; Fable is not configured. See [Claude model selection](https://code.claude.com/docs/en/sub-agents#choose-a-model).
+[Claude routing](skills/model-router/references/claude.md) uses native aliases and keeps them separate from Codex. Provider overrides can change alias resolution. See [Claude model selection](https://code.claude.com/docs/en/model-config) and [subagent effort](https://code.claude.com/docs/en/sub-agents). Neither client switches the running parent.
 
-For explicit reviews, Sol/Sonnet gathers scope, requirements, actual changes, relevant callers, and test evidence before handing off to Astra/Opus. It should not duplicate a full audit first. Give workers and reviewers compact isolated context rather than a full conversation fork. Review evidence identifies the snapshot and separates staged, unstaged, and relevant untracked changes; branch reviews include the agreed base and branch diff. Reviewers may inspect source and expand scope when evidence warrants it.
+For explicit reviews, the parent gathers scope, requirements, actual changes, relevant callers, and test evidence before handing off to Astra/Opus. It should not duplicate a full audit first. Give workers and reviewers compact isolated context rather than a full conversation fork. Review evidence identifies the snapshot and separates staged, unstaged, and relevant untracked changes; branch reviews include the agreed base and branch diff. Reviewers may inspect source and expand scope when evidence warrants it.
 
 Finish implementation, relevant checks, obvious fixes, and requested installation refresh before the one independent final review of large/high-risk work. Explicit standalone reviews can assess existing or unfinished changes and report gaps. The parent handles authorized corrections and verifies affected behavior, identifying changes since the reviewed snapshot. Corrections and routine follow-ups do not automatically trigger another full review; another pass for consequential uncertainty requires explaining the gap and obtaining approval. Missing required evidence prevents a readiness claim. Small/ordinary implementation gets a parent check unless the user requests a review. Routing does not grant permission to edit, commit, deploy, or run live tests.
 

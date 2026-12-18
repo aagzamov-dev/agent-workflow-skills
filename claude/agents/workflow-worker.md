@@ -1,7 +1,8 @@
 ---
 name: workflow-worker
-description: Implement a substantial bounded task when delegation is useful; ordinary work stays with the parent.
+description: Implement bounded code changes assigned by the parent.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

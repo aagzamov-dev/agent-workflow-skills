@@ -2,6 +2,7 @@
 name: workflow-reviewer
 description: Review large or high-risk changes, or any explicitly requested review, after parent context gathering.
 model: opus
+effort: medium
 tools: Read, Grep, Glob
 ---
 

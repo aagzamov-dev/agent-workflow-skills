@@ -2,6 +2,7 @@
 name: workflow-planner
 description: Plan unresolved consequential decisions or an explicit planning request; routine planning stays with the parent.
 model: opus
+effort: low
 tools: Read, Grep, Glob
 ---
 

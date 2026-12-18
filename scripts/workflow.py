@@ -23,7 +23,8 @@ PROFILE_NAMES = ('workflow-planner', 'workflow-reviewer', 'workflow-worker', 'wo
 SKILL_DIRECTIVES = {
     'model-router': (
         'For nontrivial code changes, large or high-risk tasks, explicit reviews, or requested delegation, '
-        'read `{path}` and apply it. Skip it for simple questions, routine advice, and trivial low-risk edits. '
+        'load `{path}` once and reuse it while current in this session. Use only the {client} routing reference '
+        'before deciding who implements or delegates. Skip it for simple questions, routine advice, and trivial low-risk edits. '
         'Reassess if scope grows.'
     ),
     'change-impact': 'Before meaningful implementation, read `{path}`.',
@@ -186,7 +187,7 @@ def add_managed_block(content, client, skills):
     ]
     for skill, directive in SKILL_DIRECTIVES.items():
         if skill in skills:
-            lines.append('- ' + directive.format(path=f'{skill_root}/{skill}/SKILL.md'))
+            lines.append('- ' + directive.format(client=client, path=f'{skill_root}/{skill}/SKILL.md'))
     lines.extend(['', BLOCK_END.decode('ascii'), ''])
     block = separator + newline.join(line.encode('ascii') for line in lines)
     record = {'hash': hashlib.sha256(block).hexdigest(), 'separator': separator.decode('ascii')}

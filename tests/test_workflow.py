@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -379,6 +380,45 @@ class WorkflowTests(unittest.TestCase):
             content = (self.home / relative).read_text()
             self.assertIn(f'{skill_root}/code-simplification/SKILL.md', content)
             self.assertEqual(content.count('/SKILL.md'), 1)
+
+    def test_installed_routes_are_client_specific(self):
+        self.command('install')
+        for relative, root in ENTRYPOINTS.items():
+            client = 'codex' if 'codex' in relative else 'claude'
+            entry = (self.home / relative).read_text()
+            self.assertIn(f'Use only the {client} routing reference', entry)
+            router = self.home / root[2:] / 'model-router'
+            self.assertNotRegex((router / 'SKILL.md').read_text(), r'(?i)\b(sol|astra|terra|sonnet|opus|haiku)\b')
+            reference = (router / 'references' / f'{client}.md').read_text()
+            agents = self.home / ('.' + client) / 'agents'
+            if client == 'codex':
+                self.assertNotRegex(reference, r'(?i)\b(sonnet|opus|haiku)\b')
+                for role, family in [('light-worker', 'terra'), ('worker', 'sol'),
+                                     ('planner', 'astra'), ('reviewer', 'astra')]:
+                    profile = tomllib.loads((agents / f'workflow-{role}.toml').read_text())
+                    self.assertTrue(profile['model'].endswith('-' + family))
+                    self.assertIn(profile['model_reasoning_effort'], ('low', 'medium'))
+            else:
+                for role, alias in [('light-worker', 'haiku'), ('worker', 'sonnet'),
+                                    ('planner', 'opus'), ('reviewer', 'opus')]:
+                    profile = (agents / f'workflow-{role}.md').read_text()
+                    self.assertNotRegex(reference + profile, r'(?i)\b(sol|astra|terra|gpt-)')
+                    self.assertIn(f'model: {alias}\n', profile)
+                    if role == 'worker':
+                        self.assertIn('effort: medium', profile)
+
+    def test_parent_pairing_precedes_delegation_without_profiles(self):
+        self.command('install', '--without-profiles')
+        for relative, root in ENTRYPOINTS.items():
+            client = 'codex' if 'codex' in relative else 'claude'
+            entry = (self.home / relative).read_text()
+            self.assertIn(f'{client} routing reference before deciding who implements', entry)
+            router = self.home / root[2:] / 'model-router'
+            reference = (router / 'references' / f'{client}.md').read_text()
+            strong, worker = ('Astra', 'Sol') if client == 'codex' else ('Opus', 'Sonnet')
+            self.assertIn(f'{strong} parent: assign nontrivial code to one {worker} worker', reference)
+            self.assertIn(f'{worker} parent: implement ordinary', reference)
+            self.assertFalse((self.home / f'.{client}/agents').exists())
 
     def test_conditional_router_and_independent_progress(self):
         self.command('install')
